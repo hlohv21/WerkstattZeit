@@ -1,0 +1,31 @@
+name: WerkstattZeit veröffentlichen
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: werkstattzeit-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Netlify-Build starten
+        env:
+          NETLIFY_BUILD_HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$NETLIFY_BUILD_HOOK" ]]; then
+            echo 'NETLIFY_BUILD_HOOK fehlt in den Repository-Secrets.' >&2
+            exit 1
+          fi
+          if [[ "$NETLIFY_BUILD_HOOK" != https://api.netlify.com/build_hooks/* ]]; then
+            echo 'Ungültige Netlify-Hook-Adresse.' >&2
+            exit 1
+          fi
+          curl --silent --fail --max-time 30 --request POST --data '{}' --header 'Content-Type: application/json' --output /dev/null "$NETLIFY_BUILD_HOOK"
+          echo 'Netlify hat den Build-Auftrag angenommen.'
